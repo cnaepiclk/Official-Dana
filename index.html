@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>Agent Dana - Official</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700&family=Roboto:wght@400;500&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Parse SDK (Main App) -->
+    <script src="https://npmcdn.com/parse/dist/parse.min.js"></script>
+
+    <!-- Firebase SDKs (P2P App) -->
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-analytics-compat.js"></script>
+    
+    <style>
+        /* ================= MAIN APP STYLES ================= */
+        :root {
+            --dark-blue: #0d1b3e;
+            --main-bg: #0c1a3d;
+            --accent-yellow: #FFC300;
+            --text-light: #ffffff;
+            --glow-red: #ff3d3d;
+            --glow-blue: #3dccff;
+            --glow-green: #25D366;
+            --glow-purple: #c03dff;
+            --neon-cyan: #00f3ff;
+        }
+
+        body {
+            margin: 0; padding: 0; font-family: 'Roboto', sans-serif; background-color: var(--main-bg); color: var(--text-light); overflow-x: hidden;
+        }
+
+        /* Loading Screen */
+        #loading-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; background-color: #0c1a3d; position: fixed; width: 100%; z-index: 1000; transition: opacity 0.5s ease-out; }
+        #loading-screen.hidden { opacity: 0; pointer-events: none; }
+        #loading-screen .logo { width: 150px; height: 150px; border-radius: 50%; object-fit: cover; border: 4px solid white; box-shadow: 0 0 25px rgba(255, 255, 255, 0.2); }
+        #loading-screen .name { font-family: 'Poppins', sans-serif; font-size: 2.5rem; color: white; margin-top: 20px; text-shadow: 0 0 10px rgba(255,195,0,0.5); }
+        #loading-screen .loader { display: flex; justify-content: center; gap: 15px; margin-top: 60px;} 
+        #loading-screen .ball { width: 18px; height: 18px; background-color: rgba(255, 255, 255, 0.2); border-radius: 50%; animation: loading-step 2.0s infinite; }
+        #loading-screen .ball:nth-child(1) { animation-delay: 0s; } 
+        #loading-screen .ball:nth-child(2) { animation-delay: 0.2s; } 
+        #loading-screen .ball:nth-child(3) { animation-delay: 0.4s; } 
+        #loading-screen .ball:nth-child(4) { animation-delay: 0.6s; } 
+        #loading-screen .ball:nth-child(5) { animation-delay: 0.8s; }
+        @keyframes loading-step { 0%, 100% { background-color: rgba(255, 255, 255, 0.2); } 50% { background-color: white; } }
+
+        /* Main Page Header */
+        #main-page { display: block; }
+        header { display: flex; align-items: center; background-color: var(--dark-blue); padding: 12px 15px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2); }
+        .profile-pic-container { background-color: #1a5cff; border-radius: 16px; padding: 6px; display: flex; flex-shrink: 0; cursor: pointer; transition: transform 0.2s; }
+        .profile-pic-container:active { transform: scale(0.95); }
+        .header-logo { width: 65px; height: 65px; object-fit: cover; border-radius: 12px; }
+        .agent-info { margin-left: 15px; }
+        
+        /* UPDATED AGENT NAME SIZE */
+        .agent-name { font-family: 'Poppins', sans-serif; font-size: 1.4rem; font-weight: 800; color: var(--text-light); margin: 0; letter-spacing: 0.5px; line-height: 1.2; }
+        
+        .verification-badge { width: 24px; height: 24px; margin-left: 5px; vertical-align: text-bottom;}
+        .online-status { display: inline-flex; align-items: center; background-color: rgba(46, 204, 113, 0.15); border: 1px solid #2ecc71; border-radius: 50px; padding: 4px 12px; margin-top: 5px; font-size: 0.8rem; font-weight: 500; }
+        .online-dot { width: 9px; height: 9px; background-color: #2ecc71; border-radius: 50%; margin-right: 8px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(46, 204, 113, 0); } 100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0); } }
+
+        /* Content */
+        .content-body { max-width: 420px; margin: 0 auto; padding: 20px 15px; }
+        .section-title { font-family: 'Poppins', sans-serif; text-align: center; color: var(--accent-yellow); font-size: 1.5rem; margin-bottom: 20px; letter-spacing: 1px; }
+        
+        /* Buttons */
+        .btn { display: flex; align-items: center; justify-content: center; padding: 16px 10px; border-radius: 15px; text-decoration: none; color: var(--text-light); font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 0.9rem; text-transform: uppercase; gap: 10px; border: 1px solid transparent; transition: transform 0.2s ease; white-space: nowrap; cursor: pointer; position: relative; overflow: hidden; margin-bottom: 15px; }
+        .btn:hover { transform: translateY(-3px); }
+        .btn-logo { height: 24px; width: auto; }
+        .btn-icon { font-size: 22px; width: 30px; text-align: center; }
+        .signal-buttons-container { display: flex; flex-direction: column; max-width: 320px; margin: 0 auto 15px auto; }
+
+        .btn-free { background: rgba(37, 211, 102, 0.1); border-color: var(--glow-green); box-shadow: 0 0 15px rgba(37, 211, 102, 0.3); }
+        .btn-vip { background: rgba(192, 61, 255, 0.1); border-color: var(--glow-purple); box-shadow: 0 0 20px rgba(192, 61, 255, 0.4); }
+        .btn-feedback { background: rgba(61, 204, 255, 0.1); border-color: var(--glow-blue); box-shadow: 0 0 15px rgba(61, 204, 255, 0.3); }
+        .btn-deposit { background: rgba(255, 61, 61, 0.1); border-color: var(--glow-red); box-shadow: 0 0 15px rgba(255, 61, 61, 0.3); }
+        .btn-chat { background: rgba(255, 145, 0, 0.15); border-color: var(--glow-orange); box-shadow: 0 0 15px rgba(255, 145, 0, 0.3); color: #ffbf00; }
+
+        /* Sites Grid */
+        .sites-title { display: flex; align-items: center; justify-content: center; gap: 10px; color: #2ecc71; font-family: 'Poppins', sans-serif; font-size: 1.2rem; margin-top: 40px; margin-bottom: 20px; }
+        .site-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .site-item { background-color: rgba(255, 255, 255, 0.08); border-radius: 15px; height: 110px; display: flex; justify-content: center; align-items: center; text-decoration: none; transition: all 0.2s ease; padding: 10px; border: 1px solid rgba(255,255,255,0.05); }
+        .site-item:hover { background-color: rgba(255, 255, 255, 0.15); transform: scale(1.02); }
+        .site-item img { max-width: 90%; max-height: 85%; object-fit: contain; }
+
+        /* Promo Code Box */
+        .promo-section { margin-top: 30px; text-align: center; animation: fadeIn 1s ease; }
+        .promo-box { background: linear-gradient(45deg, rgba(255, 195, 0, 0.1), rgba(255, 195, 0, 0.05)); border: 1px solid var(--accent-yellow); border-radius: 15px; padding: 15px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 0 15px rgba(255, 195, 0, 0.2); }
+        .promo-title { color: var(--accent-yellow); font-weight: bold; margin-bottom: 10px; letter-spacing: 1px; font-size: 0.9rem; }
+        .code-container { background: #1a1a1a; padding: 10px 20px; border-radius: 8px; display: flex; align-items: center; gap: 15px; cursor: pointer; border: 1px dashed #555; transition: 0.2s; }
+        .code-container:active { transform: scale(0.95); background: #252525; }
+        .promo-code-text { font-size: 1.3rem; font-weight: bold; color: white; letter-spacing: 1px; }
+        .copy-icon { color: #3dccff; font-size: 1.2rem; }
+        .copy-alert { color: #2ecc71; font-size: 0.8rem; margin-top: 5px; opacity: 0; transition: opacity 0.3s; height: 20px;}
+        
+        /* Slideshow Styles */
+        .slideshow-container {
+            margin-top: 30px;
+            width: 100%;
+            height: 200px;
+            position: relative;
+            border-radius: 15px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+            background: #000;
+        }
+        .mySlides {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0; left: 0;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+        }
+        .mySlides.active-slide {
+            opacity: 1;
+        }
+
+        .footer-text { text-align: center; margin-top: 30px; color: rgba(255, 255, 255, 0.6); font-size: 0.9rem; padding-bottom: 20px; }
+
+        /* ----------------- MODALS ----------------- */
+        .full-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100dvh; background: #101010; z-index: 2000; flex-direction: column; overflow: hidden; }
+        .modal-header { background: var(--dark-blue); padding: 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); height: 60px; box-sizing: border-box; flex-shrink: 0;}
+        .modal-title { font-family: 'Poppins', sans-serif; font-weight: bold; font-size: 1.2rem; display: flex; align-items: center; gap: 10px; color: white;}
+        .close-btn { font-size: 1.5rem; color: #fff; cursor: pointer; padding: 10px; }
+
+        /* PROFILE DETAILS MODAL STYLES */
+        .profile-details-body { flex-grow: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 15px; }
+        .details-logo { width: 120px; height: 120px; border-radius: 50%; border: 4px solid #3dccff; object-fit: cover; box-shadow: 0 0 20px rgba(61, 204, 255, 0.3); margin-bottom: 10px; }
+        .details-title { font-family: 'Poppins', sans-serif; font-size: 1.8rem; color: white; margin-bottom: 20px; }
+        
+        .details-btn {
+            width: 90%; max-width: 350px; padding: 15px 20px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: flex-start;
+            text-decoration: none; color: white; font-weight: bold; font-family: 'Poppins', sans-serif;
+            font-size: 1rem; margin-bottom: 10px; transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .details-btn:hover { transform: translateY(-2px); }
+        .details-btn i { font-size: 1.5rem; width: 40px; text-align: center; margin-right: 10px; }
+        
+        .btn-wa-group { background: linear-gradient(90deg, #075e54, #128c7e); border-color: #25D366; box-shadow: 0 4px 10px rgba(37, 211, 102, 0.2); }
+        .btn-youtube { background: linear-gradient(90deg, #cc0000, #ff0000); border-color: #ff4444; box-shadow: 0 4px 10px rgba(255, 0, 0, 0.3); }
+        .btn-contact { background: linear-gradient(90deg, #0d1b3e, #1a5cff); border-color: #3dccff; box-shadow: 0 4px 10px rgba(61, 204, 255, 0.2); }
+
+        /* ================= P2P CHAT APP STYLES (Embedded) ================= */
+        /* We scope these to the #deposit-modal to ensure they work correctly */
+        #deposit-modal { font-family: 'Segoe UI', Helvetica, Arial, sans-serif; background-color: #121212; color: #e9edef; }
+        #home-screen { display: flex; flex-direction: column; height: 100%; width: 100%; }
+        .container { width: 100%; max-width: 500px; margin: 0 auto; padding: 0 20px; box-sizing: border-box; overflow-y: auto; }
+
+        .top-header { padding: 20px 0; display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        .top-header h2 { margin: 0; color: white; font-size: 22px; }
+        .profile-icon { font-size: 30px; color: #2ebc6c; cursor: pointer; transition: 0.3s; }
+        .header-verify-badge { width: 28px; height: 28px; display: none; }
+
+        /* --- AGENT CARD --- */
+        .p2p-card {
+            background-color: #1e2026; padding: 15px; margin-bottom: 15px; border-radius: 12px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3); width: 100%; box-sizing: border-box; gap: 10px; 
+        }
+        .agent-left { display: flex; align-items: center; gap: 10px; flex-grow: 1; min-width: 0; overflow: hidden; }
+        .img-wrapper { position: relative; width: 45px; height: 45px; flex-shrink: 0; } 
+        .profile-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+        
+        .online-indicator {
+            position: absolute; bottom: 2px; right: 2px; width: 10px; height: 10px;
+            border-radius: 50%; border: 2px solid #1e2026;
+            box-shadow: 0 0 6px; animation: blink 1.5s infinite ease-in-out;
+        }
+        .green-light { background-color: #00ff00; box-shadow: 0 0 6px #00ff00; }
+        .red-light { background-color: #ff0000; box-shadow: 0 0 6px #ff0000; }
+
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        .name-group { display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .agent-name-p2p { font-size: 15px; font-weight: bold; color: #f0f0f0; }
+        .verify-badge { width: 16px; height: 16px; flex-shrink: 0; }
+        
+        .msg-btn {
+            background-color: #2ebc6c; color: white; border: none; padding: 8px 15px;
+            border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer;
+            white-space: nowrap; flex-shrink: 0;
+        }
+
+        /* --- 02. PROFILE SCREEN --- */
+        #profile-screen { display: none; flex-direction: column; padding: 20px; max-width: 500px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+        .form-group { margin-bottom: 15px; }
+        .form-label { display: block; margin-bottom: 8px; color: #8696a0; font-size: 14px; }
+        .form-input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #2a3942; background-color: #1e2026; color: white; font-size: 16px; box-sizing: border-box; }
+        .error-text { color: #ff4b4b; font-size: 12px; margin-top: 5px; display: none; }
+        
+        .save-btn { background-color: #2ebc6c; color: white; border: none; padding: 15px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 20px; }
+
+        /* --- 03. CHAT SCREEN --- */
+        #chat-screen { display: none; flex-direction: column; height: 100%; background-color: #0b141a; width: 100%; max-width: 500px; margin: 0 auto; border-left: 1px solid #333; border-right: 1px solid #333; }
+        .chat-header { background-color: #1f2c34; padding: 10px 15px; display: flex; align-items: center; gap: 15px; border-bottom: 1px solid #2a3942; }
+        .back-btn { color: #aebac1; font-size: 20px; cursor: pointer; }
+        .header-profile-img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+        .header-info { flex-grow: 1; display: flex; flex-direction: column; }
+        .header-name-row { display: flex; align-items: center; gap: 5px; }
+        .header-name { font-size: 16px; font-weight: 600; color: #e9edef; }
+        .header-status { font-size: 13px; color: #25D366; font-weight: 500; }
+        
+        .chat-body { flex-grow: 1; background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-blend-mode: overlay; background-color: #0b141a; padding: 20px 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .chat-footer { background-color: #1f2c34; padding: 10px; display: flex; align-items: center; gap: 10px; }
+        .input-wrapper { flex-grow: 1; background-color: #2a3942; border-radius: 24px; padding: 8px 15px; display: flex; align-items: center; justify-content: space-between; }
+        .input-box { background: transparent; border: none; outline: none; color: white; font-size: 16px; width: 100%; }
+        .fa-paperclip { color: #8696a0; font-size: 20px; cursor: pointer; transform: rotate(45deg); margin-left: 10px; }
+        .send-btn-chat { background-color: #00a884; width: 45px; height: 45px; border-radius: 50%; border: none; display: flex; justify-content: center; align-items: center; cursor: pointer; }
+        .send-btn-chat i { color: white; font-size: 18px; margin-left: 3px; }
+        
+        .message { max-width: 75%; padding: 8px 12px; border-radius: 10px; font-size: 15px; line-height: 1.4; position: relative; color: #e9edef; word-wrap: break-word; }
+        .msg-sent { background-color: #005c4b; align-self: flex-end; border-top-right-radius: 0; }
+        .msg-received { background-color: #202c33; align-self: flex-start; border-top-left-radius: 0; }
+        .msg-meta { float: right; margin-top: 8px; margin-left: 10px; display: flex; align-items: center; gap: 4px; font-size: 10px; color: #81cba4; }
+        .msg-meta i { font-size: 11px; color: #53bdeb; }
+        .msg-image { max-width: 100%; border-radius: 8px; margin-bottom: 5px; display: block; }
+        /* ================= END P2P STYLES ================= */
+
+        /* Feedback Styles */
+        .feedback-container { flex-grow: 1; overflow-y: auto; padding: 0; background: #18191a; }
+        .post-input-area { padding: 15px; background: #242526; margin-bottom: 10px; border-bottom: 1px solid #3e4042; }
+        .fb-input { width: 100%; background: #3a3b3c; border: none; border-radius: 20px; padding: 12px 15px; color: white; font-family: inherit; margin-bottom: 10px; box-sizing: border-box; outline: none; font-size: 0.95rem; }
+        .fb-btn { background: #2D88FF; color: white; border: none; padding: 8px 20px; border-radius: 6px; font-weight: bold; float: right; cursor: pointer; }
+        
+        .comments-list { padding: 10px; padding-bottom: 80px; }
+        .comment-item { display: flex; gap: 10px; margin-bottom: 15px; animation: fadeIn 0.3s ease; }
+        .comment-item.pinned { background: rgba(255, 195, 0, 0.05); padding: 10px; border-radius: 10px; border: 1px solid rgba(255, 195, 0, 0.2); }
+        
+        .avatar-circle { width: 40px; height: 40px; border-radius: 50%; background: #555; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0; font-size: 1.1rem; overflow: hidden; }
+        .avatar-img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .comment-content { display: flex; flex-direction: column; max-width: 80%; }
+        
+        .comment-bubble { background: #3a3b3c; border-radius: 18px; padding: 8px 12px; display: inline-block; }
+        .comment-author { font-weight: bold; color: #e4e6eb; font-size: 0.9rem; display: flex; align-items: center; gap: 5px; margin-bottom: 2px; }
+        .comment-text { color: #e4e6eb; font-size: 0.95rem; line-height: 1.3; }
+        
+        .comment-actions { display: flex; gap: 15px; margin-top: 4px; margin-left: 5px; font-size: 0.75rem; color: #b0b3b8; font-weight: bold; }
+        .action-link { cursor: pointer; transition: 0.2s; }
+        .action-link.active-like { color: #2D88FF; } 
+        .action-link.active-dislike { color: #ff3d3d; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ================= FIXED CHAT LAYOUT (GROUP CHAT) ================= */
+        .chat-body-group { 
+            display: flex; 
+            flex-direction: column; 
+            height: 100%; 
+            background: #0d1b3e; 
+            position: relative; 
+            overflow: hidden; 
+        }
+
+        #chat-login-view { 
+            flex-grow: 1; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: center; 
+            align-items: center; 
+            padding: 20px; 
+            text-align: center; 
+        }
+        .chat-input-field { width: 80%; padding: 15px; margin: 20px 0; border-radius: 10px; border: 1px solid #3dccff; background: rgba(255,255,255,0.05); color: white; outline: none; text-align: center; }
+        .start-chat-btn { background: #3dccff; color: #000; font-weight: bold; border: none; padding: 15px 40px; border-radius: 50px; cursor: pointer; font-size: 1rem; }
+        
+        /* Flex Container for Chat Interface */
+        #chat-interface-view { 
+            display: none; 
+            flex-direction: column; 
+            height: 100%; 
+            position: relative;
+            overflow: hidden; 
+        }
+
+        /* Scrollable Message Area */
+        .messages-area { 
+            flex-grow: 1; /* Takes all available space above input */
+            padding: 15px; 
+            overflow-y: auto; /* Scrolls only this area */
+            display: flex; 
+            flex-direction: column; 
+            gap: 12px; 
+            background: #0c1a3d; 
+            padding-bottom: 10px;
+        }
+
+        .msg { padding: 10px 15px; border-radius: 20px; max-width: 75%; font-size: 0.95rem; word-wrap: break-word; position: relative; color: white; display: block; line-height: 1.4; }
+        
+        .msg.agent { background: #242526; align-self: flex-start; border-top-left-radius: 5px; border: 1px solid #333; }
+        .msg.agent .sender-name { font-size: 0.7rem; color: #3dccff; display: block; margin-bottom: 4px; font-weight: bold; }
+
+        .msg.user { background: #0084ff; align-self: flex-end; border-top-right-radius: 5px; }
+        
+        /* Fixed Input Area at Bottom (Solid Block) */
+        .input-area { 
+            flex-shrink: 0; /* Prevents shrinking */
+            width: 100%;
+            padding: 10px 15px; 
+            background: #18191a; 
+            display: flex; 
+            gap: 10px; 
+            border-top: 1px solid #333; 
+            box-sizing: border-box;
+            position: relative;
+            z-index: 100;
+        }
+
+        .msg-input { 
+            flex-grow: 1; 
+            padding: 12px 20px; 
+            border-radius: 30px; 
+            border: none; 
+            background: #2c2c2c; 
+            color: white; 
+            outline: none; 
+            font-size: 1rem;
+        }
+
+        .send-btn { 
+            background: #0088cc; 
+            border: none; 
+            width: 48px; 
+            height: 48px; 
+            border-radius: 50%; 
+            color: white; 
+            cursor: pointer; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 1.2rem;
+            flex-shrink: 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        /* ================= END CHAT STYLE ================= */
+
+        /* ================= SIGNAL PAGE STYLES ================= */
+        .signal-body {
+            background: radial-gradient(circle at center, #0d1b3e 0%, #000000 100%);
+            display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: space-between; padding-bottom: 30px;
+        }
+        .signal-header {
+            width: 100%; text-align: right; padding: 20px; box-sizing: border-box;
+        }
+        .signal-online {
+            display: inline-block; background: rgba(37, 211, 102, 0.2); color: #25D366;
+            padding: 5px 15px; border-radius: 20px; border: 1px solid #25D366; font-weight: bold;
+        }
+        
+        .clock-container {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            flex-grow: 1; width: 100%;
+        }
+        
+        .top-time {
+            font-family: 'Orbitron', sans-serif; /* Digital Font */
+            font-size: 2rem; color: white; margin-bottom: 40px; letter-spacing: 2px;
+        }
+
+        .ring-wrapper {
+            position: relative; width: 280px; height: 280px;
+            display: flex; justify-content: center; align-items: center;
+        }
+        
+        .neon-ring {
+            position: absolute; width: 100%; height: 100%; border-radius: 50%;
+            border: 15px solid var(--neon-cyan);
+            box-shadow: 0 0 30px var(--neon-cyan), inset 0 0 20px var(--neon-cyan);
+            background: transparent;
+            transition: all 0.5s ease;
+        }
+        
+        .center-time {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.2rem;
+            color: #ff3d3d;
+            z-index: 2;
+            font-weight: bold;
+            text-shadow: 0 0 15px rgba(255, 61, 61, 0.5);
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        /* Error Effect */
+        .error-flash {
+            color: red !important;
+            animation: flash-text 0.5s infinite;
+            font-size: 2rem;
+        }
+        @keyframes flash-text { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+
+        .signal-back-btn {
+            background: #3dccff; color: #000; padding: 12px 40px; border-radius: 30px;
+            border: none; font-family: 'Poppins', sans-serif; font-weight: bold;
+            font-size: 1.1rem; cursor: pointer; box-shadow: 0 0 20px rgba(61, 204, 255, 0.4);
+            display: flex; align-items: center; gap: 10px; transition: 0.3s;
+        }
+        .signal-back-btn:active { transform: scale(0.95); }
+
+    </style>
+</head>
+<body>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <img src="https://i.postimg.cc/xdNLY5VD/wa-94710957023-dp-(1).jpg" alt="Logo" class="logo">
+        <h1 class="name">AGENT DANA</h1>
+        <div class="loader">
+            <div class="ball"></div><div class="ball"></div><div class="ball"></div><div class="ball"></div><div class="ball"></div>
+        </div>
+    </div>
+
+    <!-- Main Page -->
+    <div id="main-page">
+        <header>
+            <!-- CLICKABLE PROFILE PICTURE -->
+            <div class="profile-pic-container" onclick="openProfileDetails()">
+                <img src="https://i.postimg.cc/xdNLY5VD/wa-94710957023-dp-(1).jpg" alt="Agent Logo" class="header-logo">
+            </div>
+            <div class="agent-info">
+                <h1 class="agent-name">AGENT DANA <img src="https://i.postimg.cc/XNgWQ0B4/1001086957-(1).png" class="verification-badge"></h1>
+                <div class="online-status"><span class="online-dot"></span>Online <span id="online-count">...</span></div>
+            </div>
+        </header>
+
+        <main class="content-body">
+            
+            <h2 class="section-title">DEPOSIT SERVICE</h2>
+            
+            <div class="signal-buttons-container">
+                <div class="btn btn-deposit" onclick="openDeposit()">
+                    <i class="fa-solid fa-money-bill-transfer btn-icon"></i> DEPOSIT & WITHDRAW
+                </div>
+            </div>
+
+            <h2 class="section-title" style="margin-top: 30px;">DANA SERVICE</h2>
+            
+            <div class="signal-buttons-container">
+                <div class="btn btn-free" onclick="openSignal('FREE')">
+                    <img src="https://i.postimg.cc/bYmnRVX2/1xbet.png" class="btn-logo"> FREE SIGNAL SERVERS
+                </div>
+                <div class="btn btn-vip" onclick="openSignal('VIP')">
+                    <img src="https://i.postimg.cc/bYmnRVX2/1xbet.png" class="btn-logo"> VIP SIGNAL SERVERS
+                </div>
+                
+                <div class="btn btn-feedback" onclick="openFeedback()">
+                    <i class="fa-solid fa-comments btn-icon"></i> CUSTOMER FEEDBACK
+                </div>
+            </div>
+
+            <h3 class="sites-title">AVAILABLE SITE <i class="fa-solid fa-circle-check"></i></h3>
+            
+            <div class="site-grid">
+                <a href="https://888starz.bet" class="site-item">
+                    <img src="https://i.postimg.cc/nr1xyGPX/ZUUv-EF3C8V7Ywi-Ya-HZj-Il-Se-JSYHUhft3jvm-HWzl-M.png" alt="88Starz">
+                </a>
+                <a href="https://1x-bet.mobi" class="site-item">
+                    <img src="https://i.postimg.cc/5yWNd0NF/1xbet-(1).png" alt="1xBet">
+                </a>
+                <a href="https://paripulse.com" class="site-item">
+                    <img src="https://i.postimg.cc/c4s0QPKW/06070c9a45dbb09b986ab1ba3df3a565-(1).png" alt="PariPulse">
+                </a>
+                <a href="https://melbet-srilanka.com" class="site-item">
+                    <img src="https://i.postimg.cc/bvGzZbZt/Melbet-Logo-300x172.webp" alt="Melbet">
+                </a>
+            </div>
+
+            <div class="promo-section">
+                <div class="promo-box">
+                    <span class="promo-title">1XBET PROMO CODE</span>
+                    <div class="code-container" onclick="copyPromo()">
+                        <span class="promo-code-text" id="promoText">Slwin99</span>
+                        <i class="fa-regular fa-copy copy-icon"></i>
+                    </div>
+                    <div class="copy-alert" id="copyAlert">Code Copied!</div>
+                </div>
+            </div>
+
+            <!-- Auto-Slideshow Banner -->
+            <div class="slideshow-container">
+                <img src="https://i.postimg.cc/NGZ7Q7XH/IMG-20251122-WA0052.jpg" class="mySlides active-slide">
+                <img src="https://i.postimg.cc/cHrwSr44/IMG-20251123-WA0050.jpg" class="mySlides">
+                <img src="https://i.postimg.cc/RZ4t0PZN/IMG-20251113-WA0012.jpg" class="mySlides">
+                <img src="https://i.postimg.cc/JhdHPMcB/IMG-20251120-WA0068.jpg" class="mySlides">
+            </div>
+
+            <p class="footer-text">මුදල් තැන්පත් කිරීම් හා නැවත ලබා ගැනීම.</p>
+        </main>
+    </div>
+
+    <!-- ================= NEW PROFILE DETAILS MODAL ================= -->
+    <div id="profile-details-modal" class="full-modal">
+        <div class="modal-header">
+            <span class="modal-title"><i class="fa-solid fa-circle-info"></i> Profile Details</span>
+            <i class="fa-solid fa-xmark close-btn" onclick="closeProfileDetails()"></i>
+        </div>
+        <div class="profile-details-body">
+            <img src="https://i.postimg.cc/xdNLY5VD/wa-94710957023-dp-(1).jpg" class="details-logo">
+            <h1 class="details-title">AGENT DANA <img src="https://i.postimg.cc/XNgWQ0B4/1001086957-(1).png" style="width:25px; vertical-align:middle;"></h1>
+            
+            <!-- Signal Group -->
+            <a href="https://chat.whatsapp.com/CcOoFNFWSrpCOrEyldwGdw?mode=hqrt3" class="details-btn btn-wa-group">
+                <i class="fa-brands fa-whatsapp"></i> Signal Group
+            </a>
+
+            <!-- Chat Group -->
+            <a href="https://chat.whatsapp.com/KM2FnaVX57rLWpdegOCHRF?mode=hqrt3" class="details-btn btn-wa-group">
+                <i class="fa-solid fa-users"></i> Chat Group
+            </a>
+
+            <!-- YouTube -->
+            <a href="https://youtube.com/@dan_1xbet_cash_agent?si=jlfQ1XOHqjejUMJn" class="details-btn btn-youtube">
+                <i class="fa-brands fa-youtube"></i> YouTube Channel
+            </a>
+
+            <!-- Contact 1 -->
+            <a href="https://wa.me/94710957023?text=Hello%20Signal%20Site%20Detils%20Plase." class="details-btn btn-contact">
+                <i class="fa-solid fa-phone"></i> 0710957023 - Official Dana 1
+            </a>
+
+            <!-- Contact 2 -->
+            <a href="https://wa.me/94742517405?text=Hello%20Signal%20Site%20Detils%20Plase." class="details-btn btn-contact">
+                <i class="fa-solid fa-phone"></i> 0742517405 - Official Dana 2
+            </a>
+        </div>
+    </div>
+
+    <!-- ================= SIGNAL MODAL (ADMIN CONTROLLED) ================= -->
+    <div id="signal-modal" class="full-modal">
+        <div class="signal-body">
+            <div class="signal-header">
+                <div class="signal-online"><i class="fa-solid fa-circle" style="font-size:0.6rem; margin-right:5px;"></i> Online <span id="signal-online-count">582</span></div>
+            </div>
+
+            <div class="clock-container">
+                <!-- Real Clock on Top -->
+                <div class="top-time" id="clock-top">00:00:00</div>
+                
+                <div class="ring-wrapper">
+                    <div class="neon-ring" id="signal-ring"></div>
+                    <!-- Center Text updated by Admin -->
+                    <div class="center-time" id="signal-display">WAITING...</div>
+                </div>
+            </div>
+
+            <button class="signal-back-btn" onclick="closeSignal()">
+                <i class="fa-solid fa-arrow-left"></i> Back
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= DEPOSIT MODAL (REPLACED WITH P2P CHAT SYSTEM) ================= -->
+    <div id="deposit-modal" class="full-modal" style="background: #121212; flex-direction:column; overflow:hidden;">
+        <!-- P2P APP INTERFACE START -->
+        <input type="file" id="file-input" accept="image/*" style="display: none;">
+
+        <!-- HOME SCREEN -->
+        <div id="home-screen">
+            <div class="container">
+                <div class="top-header">
+                    <!-- Added Back Button to return to Main App -->
+                    <div style="display:flex; align-items:center;">
+                        <i class="fas fa-arrow-left" onclick="closeDeposit()" style="color:white; font-size:20px; cursor:pointer; margin-right:15px;"></i>
+                        <h2>Select Agent</h2>
+                    </div>
+                    <div id="header-status">
+                        <i class="fas fa-user-circle profile-icon" id="user-icon" onclick="openProfile()"></i>
+                        <img src="https://i.postimg.cc/nhNcj187/1001086957-(1)-(1).png" id="verified-icon" class="header-verify-badge">
+                    </div>
+                </div>
+
+                <!-- Agent 1: Dana -->
+                <div class="p2p-card">
+                    <div class="agent-left">
+                        <div class="img-wrapper">
+                            <img src="https://i.postimg.cc/Yqw6g17G/wa-94710957023-dp-(1).jpg" class="profile-img">
+                            <div id="status-dana" class="online-indicator red-light"></div>
+                        </div>
+                        <div class="name-group">
+                            <span class="agent-name-p2p">Agent Dana</span>
+                            <img src="https://i.postimg.cc/nhNcj187/1001086957-(1)-(1).png" class="verify-badge">
+                        </div>
+                    </div>
+                    <button id="btn-dana" class="msg-btn" style="display:none" onclick="checkProfileFirst('Agent_Dana', 'Agent Dana', 'https://i.postimg.cc/Yqw6g17G/wa-94710957023-dp-(1).jpg')">Message</button>
+                </div>
+
+                <!-- Agent 2: Harshni -->
+                <div class="p2p-card">
+                    <div class="agent-left">
+                        <div class="img-wrapper">
+                            <img src="https://i.postimg.cc/R0TQVh8y/360-F-639705399-x6nq-Wr-JQh-QTFl2lu-Sa-EPje-V6vwm-Ye1XY.jpg" class="profile-img">
+                            <div id="status-harshni" class="online-indicator red-light"></div>
+                        </div>
+                        <div class="name-group">
+                            <span class="agent-name-p2p">Harshni Agent</span>
+                            <img src="https://i.postimg.cc/nhNcj187/1001086957-(1)-(1).png" class="verify-badge">
+                        </div>
+                    </div>
+                    <button id="btn-harshni" class="msg-btn" style="display:none" onclick="checkProfileFirst('Harshni_Agent', 'Harshni Agent', 'https://i.postimg.cc/R0TQVh8y/360-F-639705399-x6nq-Wr-JQh-QTFl2lu-Sa-EPje-V6vwm-Ye1XY.jpg')">Message</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PROFILE SCREEN -->
+        <div id="profile-screen">
+            <div class="top-header">
+                <h2>My Profile</h2>
+                <i class="fas fa-times" style="color: #aebac1; font-size: 24px; cursor: pointer;" onclick="closeProfile()"></i>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Full Name</label>
+                <input type="text" id="p-name" class="form-input">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Phone Number</label>
+                <input type="tel" id="p-phone" class="form-input" placeholder="07XXXXXXXX">
+                <div id="err-phone" class="error-text">Already Used</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">NIC Number</label>
+                <input type="text" id="p-nic" class="form-input">
+                <div id="err-nic" class="error-text">Already Used</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Home Address</label>
+                <input type="text" id="p-address" class="form-input">
+            </div>
+            <button class="save-btn" id="save-btn-el" onclick="validateAndSaveProfile()">Save Details</button>
+        </div>
+
+        <!-- CHAT SCREEN -->
+        <div id="chat-screen">
+            <div class="chat-header">
+                <i class="fas fa-arrow-left back-btn" onclick="closeChatP2P()"></i>
+                <img id="chat-img" src="" class="header-profile-img">
+                <div class="header-info">
+                    <div class="header-name-row">
+                        <span id="chat-name" class="header-name">Agent Name</span>
+                        <img src="https://i.postimg.cc/nhNcj187/1001086957-(1)-(1).png" class="verify-badge">
+                    </div>
+                    <span class="header-status">Online</span>
+                </div>
+            </div>
+            <div class="chat-body" id="message-container"></div>
+            <div class="chat-footer">
+                <div class="input-wrapper">
+                    <input type="text" class="input-box" id="msg-input" placeholder="Message">
+                    <i class="fas fa-paperclip" onclick="document.getElementById('file-input').click()"></i>
+                </div>
+                <button class="send-btn-chat" onclick="sendTextMessage()"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+        <!-- P2P APP INTERFACE END -->
+    </div>
+
+    <!-- FEEDBACK MODAL (ADMIN CONTROLLED & UPDATED UI) -->
+    <div id="feedback-modal" class="full-modal">
+        <div class="modal-header" style="background: #242526; border-bottom: 1px solid #3e4042;">
+            <span class="modal-title">Customer Feedback</span>
+            <i class="fa-solid fa-arrow-left close-btn" onclick="closeFeedback()"></i>
+        </div>
+        <div class="feedback-container">
+            <div class="post-input-area">
+                <input type="text" id="fb-name" class="fb-input" placeholder="ඔබේ නම (Your Name)">
+                <textarea id="fb-comment" class="fb-input" rows="2" placeholder="අදහස් දක්වන්න... (Write a comment)"></textarea>
+                <div style="overflow: hidden;"><button class="fb-btn" onclick="postComment()">POST</button></div>
+            </div>
+            <div class="comments-list" id="comments-list">
+                <div style="text-align:center; color:#555; padding:20px;">Loading Comments...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHAT MODAL (GROUP CHAT) -->
+    <div id="chat-modal" class="full-modal">
+        <div class="modal-header">
+            <span class="modal-title"><i class="fa-solid fa-headset"></i> Live Chat Agent</span>
+            <i class="fa-solid fa-xmark close-btn" onclick="closeChat()"></i>
+        </div>
+        <div class="chat-body-group">
+            <div id="chat-login-view">
+                <h2 style="color: white; margin-bottom: 10px;">Live Chat Agent</h2>
+                <p style="color: #aaa;">Chat කිරීමට නම ඇතුලත් කරන්න.</p>
+                <input type="text" id="chat-username" class="chat-input-field" placeholder="Enter Name Here...">
+                <button class="start-chat-btn" onclick="startChat()">START CHAT</button>
+            </div>
+            <div id="chat-interface-view">
+                <div class="messages-area" id="messages-area"></div>
+                <div class="input-area">
+                    <input type="text" id="chat-msg-input" class="msg-input" placeholder="Type a message...">
+                    <button class="send-btn" onclick="sendChatMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================== MAIN APP SCRIPTS ================== -->
+    <script>
+        // --- PARSE INITIALIZATION (BACK4APP) ---
+        Parse.initialize("GlrSiQh6wtGZuLR3A16nrfcCEcsh9P0ApxpHCXZm", "P6rHWJlwjtvYrnCG8HSOq36RuPBXCDXATaCejw7o");
+        Parse.serverURL = 'https://parseapi.back4app.com/';
+
+        // --- GENERAL UI LOGIC ---
+        function updateOnlineCount() { 
+            const count = Math.floor(Math.random() * (980 - 250 + 1)) + 250;
+            document.getElementById('online-count').textContent = count;
+            document.getElementById('signal-online-count').textContent = count;
+        }
+        window.addEventListener('load', () => { setTimeout(() => { document.getElementById('loading-screen').classList.add('hidden'); updateOnlineCount(); setInterval(updateOnlineCount, 5000); }, 3500); });
+
+        function copyPromo() {
+            const text = document.getElementById("promoText").innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                const alertBox = document.getElementById("copyAlert");
+                alertBox.style.opacity = "1"; setTimeout(() => alertBox.style.opacity = "0", 2000);
+            });
+        }
+
+        // --- SIGNAL PAGE LOGIC (ADMIN CONNECTED) ---
+        let signalInterval, clockInterval, currentSignalType = "FREE";
+
+        function openSignal(type) {
+            currentSignalType = type;
+            document.getElementById('signal-modal').style.display = 'flex';
+            startClock();
+            fetchSignal(); // Initial fetch
+            signalInterval = setInterval(fetchSignal, 3000); // Fetch every 3s
+        }
+
+        function closeSignal() {
+            document.getElementById('signal-modal').style.display = 'none';
+            clearInterval(signalInterval);
+            clearInterval(clockInterval);
+        }
+
+        function startClock() {
+            function update() {
+                const now = new Date();
+                const timeString = now.toLocaleTimeString('en-GB'); // 24h format
+                document.getElementById('clock-top').innerText = timeString;
+            }
+            update();
+            clockInterval = setInterval(update, 1000);
+        }
+
+        async function fetchSignal() {
+            const Signals = Parse.Object.extend("Signals");
+            const query = new Parse.Query(Signals);
+            query.descending("createdAt");
+            query.limit(1);
+
+            try {
+                const results = await query.find();
+                const display = document.getElementById('signal-display');
+                const ring = document.getElementById('signal-ring');
+
+                if(results.length > 0) {
+                    const sig = results[0];
+                    const isError = sig.get("isError");
+                    const type = sig.get("type");
+                    const time = sig.get("time");
+                    const odd = sig.get("odd");
+
+                    if(isError) {
+                        // SYSTEM ERROR MODE
+                        display.innerHTML = "SYSTEM<br>ERROR";
+                        display.className = "center-time error-flash";
+                        ring.style.borderColor = "#ff3d3d";
+                        ring.style.boxShadow = "0 0 40px #ff3d3d";
+                    } else {
+                        // NORMAL MODE
+                        ring.style.borderColor = "#00f3ff";
+                        ring.style.boxShadow = "0 0 30px #00f3ff";
+                        display.className = "center-time";
+
+                        if(type === currentSignalType) {
+                            display.innerHTML = `<div style="font-size:1.5rem; color:white;">TIME: ${time}</div><div style="font-size:2.5rem; color:#00f3ff; margin-top:5px;">${odd}</div>`;
+                        } else {
+                            display.innerHTML = "WAITING<br>NEXT...";
+                        }
+                    }
+                }
+            } catch(e) { console.log(e); }
+        }
+
+        // --- DEPOSIT MODAL CONTROL (Modified to open P2P) ---
+        function openDeposit() { 
+            document.getElementById('deposit-modal').style.display = 'flex'; 
+            // Ensure Home screen is visible and others are hidden when opening
+            document.getElementById('home-screen').style.display = 'flex';
+            document.getElementById('profile-screen').style.display = 'none';
+            document.getElementById('chat-screen').style.display = 'none';
+        }
+        function closeDeposit() { 
+            document.getElementById('deposit-modal').style.display = 'none'; 
+            // Clean up chat listeners if any
+            if(currentAgentKey && userPhone) {
+                db.ref(`chats/${currentAgentKey}_${userPhone}`).off();
+                currentAgentKey = "";
+            }
+        }
+
+        // --- NEW PROFILE DETAILS MODAL LOGIC ---
+        function openProfileDetails() {
+            document.getElementById('profile-details-modal').style.display = 'flex';
+        }
+        
+        function closeProfileDetails() {
+            document.getElementById('profile-details-modal').style.display = 'none';
+        }
+
+        // --- FEEDBACK SYSTEM (UPDATED) ---
+        let feedbackInterval;
+
+        function openFeedback() { 
+            document.getElementById('feedback-modal').style.display = 'flex';
+            loadFeedbacks();
+            feedbackInterval = setInterval(loadFeedbacks, 5000);
+        }
+        
+        function closeFeedback() { 
+            document.getElementById('feedback-modal').style.display = 'none'; 
+            clearInterval(feedbackInterval);
+        }
+
+        async function postComment() {
+            const nameVal = document.getElementById('fb-name').value.trim();
+            const textVal = document.getElementById('fb-comment').value.trim();
+            
+            if(nameVal && textVal) {
+                const Feedback = Parse.Object.extend("Feedbacks");
+                const feedback = new Feedback();
+
+                feedback.set("name", nameVal);
+                feedback.set("comment", textVal);
+                feedback.set("likes", 0);
+                feedback.set("dislikes", 0);
+                feedback.set("isAdmin", false); // Regular user
+                feedback.set("isPinned", false);
+
+                try {
+                    await feedback.save();
+                    document.getElementById('fb-comment').value = "";
+                    loadFeedbacks();
+                } catch (error) {
+                    alert("Error posting: " + error.message);
+                }
+            }
+        }
+
+        // Function to calculate "Time Ago"
+        function timeAgo(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+            let interval = seconds / 31536000;
+            if (interval > 1) return Math.floor(interval) + "y";
+            interval = seconds / 2592000;
+            if (interval > 1) return Math.floor(interval) + "m";
+            interval = seconds / 86400;
+            if (interval > 1) return Math.floor(interval) + "d";
+            interval = seconds / 3600;
+            if (interval > 1) return Math.floor(interval) + "h";
+            interval = seconds / 60;
+            if (interval > 1) return Math.floor(interval) + "m";
+            return "Just now";
+        }
+
+        async function loadFeedbacks() {
+            const Feedback = Parse.Object.extend("Feedbacks");
+            const query = new Parse.Query(Feedback);
+            query.descending("isPinned"); // Pinned comments first
+            query.addDescending("createdAt"); // Then new ones
+            query.limit(50);
+
+            try {
+                const results = await query.find();
+                const list = document.getElementById('comments-list');
+                list.innerHTML = ""; 
+                
+                // Get my votes
+                const myLikedIds = JSON.parse(localStorage.getItem('liked_ids') || "[]");
+                const myDislikedIds = JSON.parse(localStorage.getItem('disliked_ids') || "[]");
+
+                results.forEach(object => {
+                    const name = object.get("name");
+                    const comment = object.get("comment");
+                    const likes = object.get("likes") || 0;
+                    const dislikes = object.get("dislikes") || 0;
+                    const id = object.id;
+                    const isAdmin = object.get("isAdmin");
+                    const isPinned = object.get("isPinned");
+                    const createdAt = object.get("createdAt");
+                    const timeText = timeAgo(new Date(createdAt));
+                    
+                    const isLiked = myLikedIds.includes(id);
+                    const isDisliked = myDislikedIds.includes(id);
+
+                    // Logic for Avatar and Name
+                    let avatarHTML, nameHTML;
+                    
+                    if (isAdmin) {
+                        avatarHTML = `<div class="avatar-circle"><img src="https://i.postimg.cc/xdNLY5VD/wa-94710957023-dp-(1).jpg" class="avatar-img"></div>`;
+                        nameHTML = `<span class="comment-author" style="color:#3dccff;">${name} <img src="https://i.postimg.cc/XNgWQ0B4/1001086957-(1).png" style="width:14px; height:14px; margin-left:4px;"></span>`;
+                    } else {
+                        const firstLetter = name.charAt(0).toUpperCase();
+                        // Predefined colors for random users
+                        const colors = ['#E41E3F', '#0084ff', '#25D366', '#c03dff', '#FFC300'];
+                        const color = colors[name.length % colors.length];
+                        avatarHTML = `<div class="avatar-circle" style="background:${color};">${firstLetter}</div>`;
+                        nameHTML = `<span class="comment-author">${name}</span>`;
+                    }
+
+                    if (isPinned) {
+                        nameHTML = `<span class="comment-author" style="color:#FFC300;"><i class="fa-solid fa-thumbtack" style="font-size:0.8rem; margin-right:5px;"></i> ${name} ${isAdmin ? '<img src="https://i.postimg.cc/XNgWQ0B4/1001086957-(1).png" style="width:14px;">' : ''}</span>`;
+                    }
+
+                    const html = `
+                    <div class="comment-item ${isPinned ? 'pinned' : ''}">
+                        ${avatarHTML}
+                        <div class="comment-content">
+                            <div class="comment-bubble">${nameHTML}<span class="comment-text">${comment}</span></div>
+                            <div class="comment-actions">
+                                <span>${timeText}</span>
+                                <span class="action-link ${isLiked ? 'active-like' : ''}" onclick="vote('${id}', 'likes')">Like ${likes}</span>
+                                <span class="action-link ${isDisliked ? 'active-dislike' : ''}" onclick="vote('${id}', 'dislikes')">Dislike ${dislikes}</span>
+                            </div>
+                        </div>
+                    </div>`;
+                    list.insertAdjacentHTML('beforeend', html);
+                });
+            } catch (error) {
+                console.error("Error loading feedbacks", error);
+            }
+        }
+
+        async function vote(id, type) {
+            // Handle Local Storage for "Toggle" logic
+            let localKey = type === 'likes' ? 'liked_ids' : 'disliked_ids';
+            let stored = JSON.parse(localStorage.getItem(localKey) || "[]");
+            const index = stored.indexOf(id);
+            
+            const Feedback = Parse.Object.extend("Feedbacks");
+            const query = new Parse.Query(Feedback);
+            
+            try {
+                const object = await query.get(id);
+                
+                if (index > -1) {
+                    // Already voted -> Remove vote
+                    object.increment(type, -1);
+                    stored.splice(index, 1);
+                } else {
+                    // Not voted -> Add vote
+                    object.increment(type, 1);
+                    stored.push(id);
+                }
+                
+                await object.save();
+                localStorage.setItem(localKey, JSON.stringify(stored));
+                loadFeedbacks(); // Instant UI refresh
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        // --- CHAT SYSTEM (GROUP CHAT) ---
+        const chatModal = document.getElementById('chat-modal'); 
+        const chatLogin = document.getElementById('chat-login-view'); 
+        const chatInterface = document.getElementById('chat-interface-view'); 
+        const msgsArea = document.getElementById('messages-area'); 
+        
+        let chatUser = localStorage.getItem('chat_username'); 
+        let chatInterval;
+
+        function openChat() { 
+            chatModal.style.display = 'flex'; 
+            if(chatUser) {
+                chatLogin.style.display = 'none';
+                chatInterface.style.display = 'flex';
+                loadMessagesGroup();
+                chatInterval = setInterval(loadMessagesGroup, 2000);
+            } else {
+                chatLogin.style.display = 'flex';
+                chatInterface.style.display = 'none';
+            }
+        }
+
+        function closeChat() { 
+            chatModal.style.display = 'none'; 
+            clearInterval(chatInterval);
+        }
+
+        function startChat() { 
+            const name = document.getElementById('chat-username').value.trim(); 
+            if(name) { 
+                chatUser = name; 
+                localStorage.setItem('chat_username', chatUser); 
+                chatLogin.style.display = 'none'; 
+                chatInterface.style.display = 'flex'; 
+                loadMessagesGroup();
+                chatInterval = setInterval(loadMessagesGroup, 2000);
+            } 
+        }
+
+        async function sendChatMessage() { 
+            const input = document.getElementById('chat-msg-input'); 
+            const txt = input.value.trim(); 
+            if(txt) { 
+                const Message = Parse.Object.extend("GroupChat");
+                const msgObj = new Message();
+                msgObj.set("sender", chatUser);
+                msgObj.set("message", txt);
+                await msgObj.save();
+                input.value = ""; 
+                loadMessagesGroup();
+                setTimeout(() => {
+                    msgsArea.scrollTop = msgsArea.scrollHeight;
+                }, 300);
+            } 
+        }
+
+        async function loadMessagesGroup() {
+            const Message = Parse.Object.extend("GroupChat");
+            const query = new Parse.Query(Message);
+            query.ascending("createdAt");
+            query.limit(50);
+
+            try {
+                const results = await query.find();
+                msgsArea.innerHTML = "";
+
+                results.forEach(obj => {
+                    const sender = obj.get("sender");
+                    const msgText = obj.get("message");
+                    const isMe = (sender === chatUser);
+
+                    const msgDiv = document.createElement('div');
+                    if(isMe) {
+                        msgDiv.className = 'msg user';
+                        msgDiv.textContent = msgText;
+                    } else {
+                        msgDiv.className = 'msg agent'; 
+                        msgDiv.innerHTML = `<span class="sender-name">${sender}</span>${msgText}`;
+                    }
+                    msgsArea.appendChild(msgDiv);
+                });
+                msgsArea.scrollTop = msgsArea.scrollHeight;
+            } catch (error) {}
+        }
+
+        // --- SLIDESHOW SCRIPT ---
+        let slideIndex = 0;
+        showSlides();
+
+        function showSlides() {
+            let i;
+            let slides = document.getElementsByClassName("mySlides");
+            for (i = 0; i < slides.length; i++) {
+                slides[i].classList.remove("active-slide");
+            }
+            slideIndex++;
+            if (slideIndex > slides.length) {slideIndex = 1}
+            slides[slideIndex-1].classList.add("active-slide");
+            setTimeout(showSlides, 5000); // Change image every 5 seconds
+        }
+    </script>
+
+    <!-- ================== P2P CHAT SCRIPTS ================== -->
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDz3Fu3nTsUXYq1A3-EPtdCgPEPZtDHKyA",
+            authDomain: "offcial-dana-6ef45.firebaseapp.com",
+            databaseURL: "https://offcial-dana-6ef45-default-rtdb.firebaseio.com",
+            projectId: "offcial-dana-6ef45",
+            storageBucket: "offcial-dana-6ef45.firebasestorage.app",
+            messagingSenderId: "562601699704",
+            appId: "1:562601699704:web:e2baed5e1282ae1a06808d",
+            measurementId: "G-CQTSYBSW9Z"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let isProfileSaved = false;
+        let currentAgentKey = ""; 
+        let userPhone = localStorage.getItem('p2p_user_phone'); 
+
+        db.ref('status/active_admin').on('value', (snapshot) => {
+            const activeAdmin = snapshot.val() || 'Agent_Dana';
+            const danaLight = document.getElementById('status-dana');
+            const danaBtn = document.getElementById('btn-dana');
+            const harshniLight = document.getElementById('status-harshni');
+            const harshniBtn = document.getElementById('btn-harshni');
+
+            if (activeAdmin === 'Agent_Dana') {
+                danaLight.className = 'online-indicator green-light';
+                danaBtn.style.display = 'block';
+                harshniLight.className = 'online-indicator red-light';
+                harshniBtn.style.display = 'none';
+            } else {
+                harshniLight.className = 'online-indicator green-light';
+                harshniBtn.style.display = 'block';
+                danaLight.className = 'online-indicator red-light';
+                danaBtn.style.display = 'none';
+            }
+        });
+
+        // Changed window.onload to event listener to avoid conflict
+        window.addEventListener('load', function() {
+            if (userPhone) {
+                db.ref('users/' + userPhone).once('value', (snapshot) => {
+                    if(snapshot.exists()) {
+                        const data = snapshot.val();
+                        isProfileSaved = true;
+                        document.getElementById('user-icon').style.display = 'none';
+                        document.getElementById('verified-icon').style.display = 'block';
+                        document.getElementById('p-name').value = data.name;
+                        document.getElementById('p-phone').value = userPhone;
+                        document.getElementById('p-nic').value = data.nic;
+                        document.getElementById('p-address').value = data.address;
+                        document.getElementById('p-phone').disabled = true;
+                        document.getElementById('p-nic').disabled = true;
+                        document.getElementById('save-btn-el').style.display = 'none';
+                    }
+                });
+            }
+        });
+
+        function openProfile() { document.getElementById('home-screen').style.display = 'none'; document.getElementById('profile-screen').style.display = 'flex'; }
+        function closeProfile() { document.getElementById('profile-screen').style.display = 'none'; document.getElementById('home-screen').style.display = 'flex'; }
+        
+        function validateAndSaveProfile() {
+            var name = document.getElementById('p-name').value;
+            var phone = document.getElementById('p-phone').value;
+            var nic = document.getElementById('p-nic').value;
+            var address = document.getElementById('p-address').value;
+            
+            document.getElementById('err-phone').style.display = 'none';
+            document.getElementById('err-nic').style.display = 'none';
+
+            if(!name || !phone || !nic || !address) return alert("කරුණාකර සියලුම විස්තර පුරවන්න!");
+            
+            let cleanPhone = phone.replace(/\D/g,'');
+            if(cleanPhone.length < 9) return alert("Invalid Phone Number");
+
+            db.ref('users/' + cleanPhone).once('value', snapshot => {
+                if (snapshot.exists()) {
+                    if (localStorage.getItem('p2p_user_phone') !== cleanPhone) {
+                        document.getElementById('err-phone').style.display = 'block';
+                        return;
+                    }
+                }
+                
+                db.ref('users').orderByChild('nic').equalTo(nic).once('value', nicSnap => {
+                    if (nicSnap.exists()) {
+                        let isOtherUser = false;
+                        nicSnap.forEach(child => {
+                            if (child.key !== cleanPhone) isOtherUser = true;
+                        });
+
+                        if(isOtherUser) {
+                            document.getElementById('err-nic').style.display = 'block';
+                            return;
+                        }
+                    }
+
+                    const profileData = { name, phone: cleanPhone, nic, address };
+                    
+                    db.ref('users/' + cleanPhone).update(profileData, (error) => {
+                        if (error) {
+                            alert("Error: " + error.message);
+                        } else {
+                            localStorage.setItem('p2p_user_phone', cleanPhone);
+                            userPhone = cleanPhone;
+                            isProfileSaved = true;
+                            document.getElementById('user-icon').style.display = 'none';
+                            document.getElementById('verified-icon').style.display = 'block';
+                            document.getElementById('p-phone').disabled = true;
+                            document.getElementById('p-nic').disabled = true;
+                            document.getElementById('save-btn-el').style.display = 'none';
+                            alert("Profile Saved Successfully!");
+                            closeProfile();
+                        }
+                    });
+                });
+            });
+        }
+
+        function checkProfileFirst(agentKey, agentName, imgUrl) {
+            if (!isProfileSaved || !userPhone) { 
+                alert("කරුණාකර පළමුව Profile විස්තර පුරවන්න!"); 
+                openProfile();
+            } else { 
+                openChatP2P(agentKey, agentName, imgUrl); 
+            }
+        }
+
+        function openChatP2P(agentKey, agentName, imgUrl) {
+            currentAgentKey = agentKey;
+            document.getElementById('home-screen').style.display = 'none';
+            document.getElementById('chat-screen').style.display = 'flex';
+            document.getElementById('chat-name').innerText = agentName;
+            document.getElementById('chat-img').src = imgUrl;
+            document.getElementById('message-container').innerHTML = '';
+            loadMessages();
+        }
+
+        function closeChatP2P() {
+            document.getElementById('chat-screen').style.display = 'none';
+            document.getElementById('home-screen').style.display = 'flex';
+            if(userPhone && currentAgentKey) {
+                db.ref(`chats/${currentAgentKey}_${userPhone}`).off();
+            }
+            currentAgentKey = "";
+        }
+
+        function getTime() { return new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}); }
+
+        function sendTextMessage() {
+            var text = document.getElementById('msg-input').value;
+            if(!text.trim()) return;
+            saveMessage(text, 'text');
+            document.getElementById('msg-input').value = '';
+        }
+
+        document.getElementById('file-input').addEventListener('change', function(e) {
+            if (!e.target.files[0]) return;
+            const reader = new FileReader();
+            reader.onload = function(event) { 
+                saveMessage(event.target.result, 'image'); 
+            };
+            reader.readAsDataURL(e.target.files[0]);
+            e.target.value = '';
+        });
+
+        function saveMessage(content, type) {
+            if(!currentAgentKey || !userPhone) return;
+            
+            const msgData = {
+                sender: 'user',
+                content: content,
+                type: type,
+                time: getTime(),
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            };
+
+            db.ref(`chats/${currentAgentKey}_${userPhone}`).push(msgData);
+
+            const userRef = db.ref(`users/${userPhone}`);
+            userRef.child('lastMsg').set({
+                text: type === 'image' ? 'Sent a photo' : content,
+                time: getTime(),
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            });
+            
+            userRef.child('unreadCount').transaction(function(currentCount) {
+                return (currentCount || 0) + 1;
+            });
+        }
+
+        function loadMessages() {
+            if(!currentAgentKey || !userPhone) return;
+            
+            db.ref(`chats/${currentAgentKey}_${userPhone}`).on('child_added', (snapshot) => {
+                const msg = snapshot.val();
+                var container = document.getElementById('message-container');
+                var newMsg = document.createElement('div');
+                newMsg.className = `message ${msg.sender === 'admin' ? 'msg-received' : 'msg-sent'}`;
+                let content = msg.type === 'image' ? `<img src="${msg.content}" class="msg-image">` : msg.content;
+                let metaHtml = `<div class="msg-meta">${msg.time}${msg.sender === 'user' ? ' <i class="fas fa-check"></i>' : ''}</div>`;
+                newMsg.innerHTML = content + metaHtml;
+                container.appendChild(newMsg);
+                container.scrollTop = container.scrollHeight;
+            });
+        }
+    </script>
+</body>
+</html>
